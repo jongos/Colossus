@@ -81,3 +81,16 @@ jobs:
       - run: cargo +stable install cargo-audit --locked
       - name: Audit the committed lockfile against RustSec
         run: cargo +stable audit --deny warnings
+  dependency-resolution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve targeted security updates for review
+        run: |
+          cargo update -p curve25519-dalek -p serde_json -p serde -p serde_core -p serde_derive
+          git diff -- Cargo.lock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewed-lockfile-candidate
+          path: Cargo.lock

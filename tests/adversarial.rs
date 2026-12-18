@@ -107,7 +107,11 @@ fn nested_repository_and_locked_linked_worktree() {
         .iter()
         .find(|x| x.kind == "linked_worktree_or_submodule")
         .unwrap();
-    assert_eq!(link.locked, Some(true));
+    assert_eq!(
+        link.locked,
+        Some(true),
+        "linked repository: {link:?}; fixture: {p:?}"
+    );
     assert!(r.issues.iter().any(|i| i.code == "git_coverage_gap")); // unborn nested repository
 }
 #[test]
