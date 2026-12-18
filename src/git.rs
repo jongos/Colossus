@@ -148,6 +148,16 @@ fn parse_index_interruptible(
     Ok(out)
 }
 
+// Git index-format stores stat size truncated to 32 bits. This is metadata
+// consistency only: neither matching size nor timestamp establishes clean content.
+fn index_metadata_matches(logical: u64, modified: u64, index_size: u32, ticks: u64) -> bool {
+    let low = logical as u32;
+    // Mirrors Git statinfo.c::munge_st_size: a nonempty multiple of 4 GiB
+    // uses the high-bit sentinel rather than the racily-clean zero value.
+    let encoded = if low == 0 && logical != 0 { 0x8000_0000 } else { low };
+    encoded == index_size && modified == ticks
+}
+
 pub fn collect(report: &mut Report, stop: &dyn Fn() -> bool) {
     let artifacts: BTreeMap<_, _> = report
         .artifacts
@@ -240,7 +250,7 @@ pub fn collect(report: &mut Report, stop: &dyn Fn() -> bool) {
                             + u64::from(e.seconds) * 10_000_000
                             + u64::from(e.nanos) / 100;
                         if !artifacts.get(path).is_some_and(|a| {
-                            a.logical_bytes == u64::from(e.size) && a.modified_filetime == ticks
+                            index_metadata_matches(a.logical_bytes, a.modified_filetime, e.size, ticks)
                         }) {
                             repo.possibly_modified.push(e.path.clone());
                         }
@@ -277,3 +287,21 @@ pub fn collect(report: &mut Report, stop: &dyn Fn() -> bool) {
         report.repositories.push(repo);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::index_metadata_matches;
+
+    #[test]
+    fn git_size_is_truncated_but_timestamps_still_must_match() {
+        assert!(index_metadata_matches(123, 7, 123, 7));
+        assert!(index_metadata_matches((1_u64 << 32) + 123, 7, 123, 7));
+        assert!(index_metadata_matches(0, 7, 0, 7));
+        assert!(index_metadata_matches(1_u64 << 32, 7, 0x8000_0000, 7));
+        assert!(index_metadata_matches(2_u64 << 32, 7, 0x8000_0000, 7));
+        assert!(!index_metadata_matches(1_u64 << 32, 7, 0, 7));
+        assert!(!index_metadata_matches((1_u64 << 32) + 124, 7, 123, 7));
+        assert!(!index_metadata_matches((1_u64 << 32) + 123, 8, 123, 7));
+    }
+}
+

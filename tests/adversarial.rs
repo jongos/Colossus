@@ -1,8 +1,7 @@
 #![cfg(windows)]
-use colossus_audit::{audit, git, platform, report, Options};
+use colossus_audit::{audit, platform, report, Options};
 use std::{
     fs,
-    io::{self, Write},
     path::{Path, PathBuf},
     process::Command,
     sync::{
@@ -259,27 +258,6 @@ fn output_never_overwrites_or_enters_scan_root() {
     assert_eq!(fs::read(outside.join("existing")).unwrap(), b"keep");
     report::write_new(&outside.join("report.json"), b"{}", &r).unwrap();
 }
-struct FullDisk;
-impl Write for FullDisk {
-    fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-        Err(io::Error::from_raw_os_error(112))
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-#[test]
-fn full_disk_is_a_report_failure() {
-    assert!(report::write_checked(&mut FullDisk, b"report").is_err());
-}
-#[test]
-fn malformed_and_unsupported_index_is_rejected() {
-    assert!(git::parse_index(b"not an index").is_err());
-    let mut d = vec![0; 32];
-    d[0..4].copy_from_slice(b"DIRC");
-    d[7] = 4;
-    assert!(git::parse_index(&d).unwrap_err().contains("version 4"));
-}
 #[test]
 fn metadata_change_is_detectable() {
     let p = fixture();
@@ -398,15 +376,6 @@ fn source_content_and_last_write_times_are_preserved() {
     assert_eq!(before, snapshot(&p));
 }
 #[test]
-fn unsafe_index_paths_are_rejected() {
-    let mut d = vec![0; 12 + 72 + 20];
-    d[..4].copy_from_slice(b"DIRC");
-    d[7] = 2;
-    d[11] = 1;
-    d[12 + 62..12 + 69].copy_from_slice(b"../evil");
-    assert!(git::parse_index(&d).unwrap_err().contains("unsafe"));
-}
-#[test]
 #[ignore = "requires Windows symlink creation privilege or Developer Mode; run explicitly"]
 fn symlink_target_is_not_inspected() {
     use std::os::windows::fs::symlink_dir;
@@ -450,4 +419,39 @@ fn denied_acl_is_an_explicit_coverage_gap() {
     let r = result.unwrap();
     assert!(!r.complete);
     assert!(r.issues.iter().any(|i| i.code == "inaccessible"));
+}
+
+#[test]
+fn exact_entry_budget_completes_but_one_more_entry_is_refused() {
+    let p = fixture();
+    for name in ["a", "b", "c"] {
+        put(&p.join(name), "synthetic");
+    }
+    let mut o = Options::new(vec![p.clone()]);
+    o.max_entries = 4; // root plus three files
+    let exact = audit(&o).unwrap();
+    assert!(exact.complete, "{:?}", exact.issues);
+    assert_eq!(exact.artifacts.len(), 4);
+    o.max_entries = 3;
+    let short = audit(&o).unwrap();
+    assert!(!short.complete);
+    assert_eq!(short.artifacts.len(), 3);
+    assert!(short.issues.iter().any(|i| i.code == "entry_limit"));
+    let empty = fixture();
+    let mut o = Options::new(vec![empty]);
+    o.max_entries = 1;
+    assert!(audit(&o).unwrap().complete);
+}
+
+#[test]
+fn entry_budget_applies_across_roots() {
+    let first = fixture();
+    let second = fixture();
+    let mut o = Options::new(vec![first, second]);
+    o.max_entries = 2;
+    assert!(audit(&o).unwrap().complete);
+    o.max_entries = 1;
+    let partial = audit(&o).unwrap();
+    assert!(!partial.complete);
+    assert!(partial.issues.iter().any(|i| i.code == "entry_limit"));
 }

@@ -13,6 +13,9 @@ fn main() {
         }
     }
 }
+fn print_help() {
+    println!("Colossus: Windows developer-workspace audit and explicitly approved file cleanup\nCleanup: colossus cleanup plan|review|execute (separate exact-file plan; execute requires interactive approval)\nUsage: colossus audit --root ABSOLUTE_PATH [--root PATH ...] [--format json|text] [--output ABSOLUTE_NEW_FILE] [--max-entries N] [--max-depth N] [--deadline-ms N] [--quiet] [--provenance] [--hash-file ABSOLUTE_FILE ...] [--max-content-bytes N] [--statement-file ABSOLUTE_FILE ...] [--trusted-key LABEL=ED25519_PUBLIC_HEX ...] [--cargo-lockfile ABSOLUTE_MANIFEST ABSOLUTE_LOCKFILE ...]\nDefault: text to stdout; one worker; no links followed. Provenance is opt-in; hash files must be explicitly selected. Additional content budget defaults to 64 MiB (1 MiB/manifest, 32 MiB/hash file, 4 KiB/revision metadata, 1 MiB/statement; max 32 selected statements). Explicit Cargo lockfile pairs require --provenance; max 64 unique manifests, both files must be inventoried. DSSE verification uses only explicitly supplied public keys; no key is trusted by default. Output parent must exist outside scan roots.\nExit: 0 complete within stated limits; 1 error; 2 incomplete; 130 cancelled. Ctrl-C requests a partial report.");
+}
 fn run() -> Result<i32, String> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -20,8 +23,8 @@ fn run() -> Result<i32, String> {
             println!("colossus {}", env!("CARGO_PKG_VERSION"));
             return Ok(0);
         }
-        Some("--help") | None => {
-            println!("Colossus: Windows developer-workspace audit and explicitly approved file cleanup\nCleanup: colossus cleanup plan|review|execute (separate exact-file plan; execute requires interactive approval)\nUsage: colossus audit --root ABSOLUTE_PATH [--root PATH ...] [--format json|text] [--output ABSOLUTE_NEW_FILE] [--max-entries N] [--max-depth N] [--deadline-ms N] [--quiet] [--provenance] [--hash-file ABSOLUTE_FILE ...] [--max-content-bytes N] [--statement-file ABSOLUTE_FILE ...] [--trusted-key LABEL=ED25519_PUBLIC_HEX ...] [--cargo-lockfile ABSOLUTE_MANIFEST ABSOLUTE_LOCKFILE ...]\nDefault: text to stdout; one worker; no links followed. Provenance is opt-in; hash files must be explicitly selected. Additional content budget defaults to 64 MiB (1 MiB/manifest, 32 MiB/hash file, 4 KiB/revision metadata, 1 MiB/statement; max 32 selected statements). Explicit Cargo lockfile pairs require --provenance; max 64 unique manifests, both files must be inventoried. DSSE verification uses only explicitly supplied public keys; no key is trusted by default. Output parent must exist outside scan roots.\nExit: 0 complete within stated limits; 1 error; 2 incomplete; 130 cancelled. Ctrl-C requests a partial report.");
+        Some("--help") | Some("-h") | None => {
+            print_help();
             return Ok(0);
         }
         Some("cleanup") => return colossus_audit::cleanup::cli(args),
@@ -33,6 +36,14 @@ fn run() -> Result<i32, String> {
     let mut format = "text".to_string();
     let mut output = None;
     while let Some(a) = args.next() {
+        if a == "--help" || a == "-h" {
+            print_help();
+            return Ok(0);
+        }
+        if a == "--version" {
+            println!("colossus {}", env!("CARGO_PKG_VERSION"));
+            return Ok(0);
+        }
         if a == "--quiet" {
             options.progress = false;
             continue;
@@ -40,6 +51,14 @@ fn run() -> Result<i32, String> {
         if a == "--provenance" {
             options.provenance = true;
             continue;
+        }
+        if !matches!(
+            a.as_str(),
+            "--root" | "--format" | "--output" | "--hash-file" | "--cargo-lockfile"
+                | "--statement-file" | "--trusted-key" | "--max-content-bytes"
+                | "--max-entries" | "--max-depth" | "--deadline-ms"
+        ) {
+            return Err(format!("unknown option {a}"));
         }
         let v = args
             .next()

@@ -6,7 +6,7 @@ A developer-workspace cleanup tool: a Rust CLI with a portable Codex/Claude skil
 
 ## Build and use
 
-With a Rust toolchain and a compatible Windows linker:
+With Rust 1.87 or newer and a compatible Windows linker (the declared minimum is checked in hosted CI):
 
 ```powershell
 cargo build --release --locked
@@ -18,7 +18,7 @@ cargo build --release --locked
 
 The output parent must already exist outside the scan roots. Existing output files are never overwritten. Without `--output`, reports go to stdout; do not redirect stdout into a scanned root. Standard shell redirection is outside the CLI's protection boundary. A failed write can leave a partial **new** report; the command reports failure and never deletes it automatically.
 
-Options: `--max-entries N` (default 1,000,000), `--max-depth N` (default 128, maximum 256), `--deadline-ms N`, `--quiet`, `--format text|json`. Ctrl-C requests a partial report. Traversal has one worker; progress is printed to stderr every 1,000 entries. Blocking filesystem calls cannot be forcibly cancelled. Exit status: 0 = complete within stated inventory limits; 2 = incomplete; 130 = cancelled; 1 = error. Missing Git index information makes a repository audit incomplete.
+Options: `--max-entries N` (default 1,000,000), `--max-depth N` (default 128, maximum 256), `--deadline-ms N`, `--quiet`, `--format text|json`. Ctrl-C requests a partial report. Traversal has one worker; progress is printed to stderr every 1,000 entries. Blocking filesystem calls cannot be forcibly cancelled. Exit status: 0 = complete within stated inventory limits; 2 = incomplete; 130 = cancelled; 1 = error. Missing Git index information makes a repository audit incomplete. Invalid, missing or non-directory roots also produce an incomplete report with an explicit invalid_root issue and exit 2, even when no root could be scanned; an empty report is not successful partial coverage. Exit 1 covers argument, platform and report-write errors.
 
 The scanner does not install packages, run build scripts, invoke Git, access the network or send telemetry. Repository configuration and README instructions are never executed. The build itself downloads normal Cargo dependencies when not cached.
 
@@ -48,7 +48,7 @@ Public source is available for inspection. No redistribution license has been se
 
 ## Milestone 3
 
-Optional provenance collection now fingerprints observed evidence sources and compares local revision claims and dependency targets with bounded observations. Matching local values remain unauthenticated consistency evidence. See [Milestone 3 validation](docs/MILESTONE-3.md) and [comparison semantics](docs/CORROBORATION.md). The CLI remains read-only.
+Optional provenance collection now fingerprints observed evidence sources and compares local revision claims and dependency targets with bounded observations. Matching local values remain unauthenticated consistency evidence. See [Milestone 3 validation](docs/MILESTONE-3.md) and [comparison semantics](docs/CORROBORATION.md). These audit features remain read-only; the separate approved cleanup command can delete exact approved files.
 
 ## Milestone 4
 
@@ -88,3 +88,9 @@ The skill bundles a read-only Python 3.10+ [resumable metadata survey](skills/co
 ## Approved cleanup development
 
 A separate `cleanup plan`, `cleanup review`, and `cleanup execute` flow is implemented in v0.9.0. The restricted executor passed Windows refusal tests and an explicitly approved synthetic deletion test. Review its exact scope and limitations before use; each real plan still requires fresh explicit human approval. Audit and portable survey commands remain read-only. See [development status and restricted scope](docs/MILESTONE-9.md).
+
+## Continuous validation
+
+Pull requests and pushes to main run the full portable survey regressions on hosted Windows, Linux and macOS, plus Rust tests, formatting, lint and report-schema checks on Windows and Linux. The separately approved destructive Rust test stays ignored. Tests use disposable synthetic fixtures only; no project cleanup is performed by CI.
+
+The minimum Rust toolchain and locked dependency advisories are checked separately. Install schema-test dependencies with python -m pip install -r requirements-dev.txt. Dependency changes require review; a successful advisory check is not a guarantee of absence of vulnerabilities.
