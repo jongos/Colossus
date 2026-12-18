@@ -392,6 +392,71 @@ class CacheSafety(unittest.TestCase):
             self.execute(plan, receipt=self.fixture / "retry.jsonl")
         self.assertTrue(second.exists())
 
+    def test_split_index_refused(self):
+        self.git("add", "source.ts")
+        self.git("update-index", "--split-index")
+        self.assertTrue(self.git("rev-parse", "--shared-index-path").strip())
+        with self.assertRaisesRegex(ValueError, "split Git index"):
+            self.plan()
+        self.assert_preserved()
+
+    def test_directory_case_flags_and_query_failure_fail_closed(self):
+        real_api = native.api
+        class CaseApi:
+            def __init__(self, flags, success):
+                self.inner = real_api()
+                self.flags, self.success = flags, success
+            def __getattr__(self, name):
+                return getattr(self.inner, name)
+            def GetFileInformationByHandleEx(self, handle, kind, buffer, size):
+                if kind == 23:
+                    ctypes.cast(buffer, ctypes.POINTER(native.w.DWORD))[0] = self.flags
+                    return self.success
+                return self.inner.GetFileInformationByHandleEx(handle, kind, buffer, size)
+        for flags, success, message in ((1, 1, "case-sensitive"), (0, 0, "case-sensitivity unavailable")):
+            with self.subTest(flags=flags, success=success):
+                with patch.object(native, "api", return_value=CaseApi(flags, success)):
+                    with self.assertRaisesRegex(ValueError, message):
+                        self.plan()
+        self.assert_preserved()
+
+    def test_native_case_sensitive_ancestor_refused(self):
+        parent = self.fixture / "sensitive"
+        parent.mkdir()
+        result = subprocess.run(["fsutil.exe", "file", "setCaseSensitiveInfo", str(parent), "enable"],
+                                capture_output=True)
+        if result.returncode:
+            self.skipTest("Hosted image cannot enable per-directory case sensitivity")
+        with self.assertRaisesRegex(ValueError, "case-sensitive"):
+            native.Handle(parent)
+        upper, lower = parent / "Repo", parent / "repo"
+        upper.mkdir()
+        lower.mkdir()
+        target = lower / ".next/cache/.tsbuildinfo"
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b"synthetic outside selected root")
+        with self.assertRaisesRegex(ValueError, "case-sensitive"):
+            adapter.make_plan([str(target)], str(upper), REVIEW)
+        self.assertTrue(target.exists())
+
+    def test_plan_output_byte_limit_before_create(self):
+        plan = self.plan()
+        payload = json.dumps(plan, indent=2).encode("utf-8")
+        output = self.fixture / "new-plan.json"
+        with patch.object(adapter, "MAX_CONTROL", len(payload) - 1):
+            with self.assertRaisesRegex(ValueError, "control byte limit"):
+                adapter.write_plan(plan, output)
+        self.assertFalse(output.exists())
+        with patch.object(adapter, "MAX_CONTROL", len(payload)):
+            adapter.write_plan(plan, output)
+        self.assertEqual(json.loads(native.read_control(output)), plan)
+        oversized = copy.deepcopy(plan)
+        oversized["evidence"]["policy"]["synthetic-padding"] = "x" * native.MAX_CONTROL
+        oversized["digest"] = native.digest({k: v for k, v in oversized.items() if k != "digest"})
+        with self.assertRaisesRegex(ValueError, "control byte limit"):
+            adapter.write_plan(oversized, self.fixture / "oversized-plan.json")
+        self.assertFalse((self.fixture / "oversized-plan.json").exists())
+
     def test_synthetic_success_exact_selection_and_receipts(self):
         second = self.target.with_name("2.pack")
         second.write_bytes(b"second selected synthetic cache")

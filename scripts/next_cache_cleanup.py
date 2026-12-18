@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 
-from next_cache_native import Handle, digest, new_output, path_check, read_control, require
+from next_cache_native import MAX_CONTROL, Handle, digest, new_output, path_check, read_control, require
 from next_cache_git import git_run
 
 MAX_FILE = 256 * 1024 * 1024
@@ -118,6 +118,8 @@ class Session:
             self.git_hash = gh.fingerprint(MAX_FILE)
             require(Path(git_run(self.git, self.root, ["rev-parse", "--show-toplevel"]).decode("utf-8").strip())
                     == self.root, "Git root mismatch")
+            require(not git_run(self.git, self.root, ["rev-parse", "--shared-index-path"]).strip(),
+                    "split Git index refused")
             total = 0
             for p, _ in classified:
                 h = self.stack.enter_context(Handle(p, exclusive=True, delete=deleting))
@@ -276,6 +278,17 @@ def execute(value, receipt):
                             "causal_reclaimed_bytes": None})
 
 
+def write_plan(value, path):
+    validate_plan(value)
+    payload = json.dumps(value, indent=2)
+    require(len(payload.encode("utf-8")) <= MAX_CONTROL, "serialized plan exceeds control byte limit")
+    stack, output = new_output(path, value["root"])
+    with stack:
+        output.write(payload)
+        output.flush()
+        os.fsync(output.fileno())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("mode", choices=["plan", "execute"])
@@ -294,11 +307,7 @@ def main():
             paths.append(row["path"])
             require(len(paths) <= MAX_FILES, "target count refused")
         value = make_plan(paths, a.root, json.loads(read_control(a.review)))
-        stack, output = new_output(a.output, value["root"])
-        with stack:
-            json.dump(value, output, indent=2)
-            output.flush()
-            os.fsync(output.fileno())
+        write_plan(value, a.output)
         print(json.dumps({"files": len(paths), "digest": value["digest"]}))
     else:
         require(a.root is None and a.review is None, "execute uses only the exact plan")

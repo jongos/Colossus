@@ -11,7 +11,7 @@ Within one ordinary Git repository, supported spellings are:
 
 A project may be beneath the repository root. Unknown names, preview/RSC metadata, source, credentials, dependencies, runtime server/static output, hidden project prefixes, path traversal, streams, wildcards, short-name aliases, UNC paths and noncanonical path spellings are refused. Protection applies to the entire absolute target path, including the selected root. Names do not prove that file contents are disposable: operator review must establish cache ownership, independence from sources/dependencies/custom consumers, release of retention obligations, and acceptance of regeneration.
 
-Input CSV must contain exactly one `path` column and 1–512 exact absolute native Windows paths. Every row must qualify; a refused row aborts the plan. Each target is at most 256 MiB and the batch at most 3 GiB. CSV, JSON controls and each policy file are limited to 1 MiB.
+Input CSV must contain exactly one `path` column and 1–512 exact absolute native Windows paths. Every row must qualify; a refused row aborts the plan. Each target is at most 256 MiB and the batch at most 3 GiB. CSV, JSON controls and each policy file are limited to 1 MiB. The serialized plan is checked against that same limit before an output file is created, so oversized evidence cannot produce an unreadable plan.
 
 Supply a separate review JSON, with no extra fields:
 ```json
@@ -35,7 +35,7 @@ Outputs must be new absolute files outside the selected root. Execution displays
 
 ## Safety boundaries
 
-Native handles pin all target ancestors, reject reparse/offline/recall objects, verify canonical native paths and local NTFS, and reject hardlinked/nonregular targets. Targets are opened exclusively; deletion uses their already-validated handles. Git config/index/HEAD, applicable ignore files and the Git executable are held against writing/deletion. Full tracked-path comparison rejects NTFS casing aliases and gitlink ancestry. Targets must be exactly ignored and untracked. Linked worktrees, shared/external Git metadata, nested repositories and config includes are unsupported.
+Native handles pin all target ancestors, reject reparse/offline/recall objects, verify canonical native paths and local NTFS, and reject hardlinked/nonregular targets. Targets are opened exclusively; deletion uses their already-validated handles. Git config/index/HEAD, applicable ignore files and the Git executable are held against writing/deletion. Full tracked-path comparison rejects NTFS casing aliases and gitlink ancestry. Targets must be exactly ignored and untracked. Linked worktrees, split indexes, shared/external Git metadata, nested repositories and config includes are unsupported. Every pinned directory must report case-insensitive semantics through the native FileCaseSensitiveInfo query; case-sensitive or unavailable directory flags fail closed.
 
 Any `colossus.artifacts.json` in target ancestry is a hold, even if empty. Policy and runtime checks run after approval and before each disposition. All detected Node, NodeJS, Bun, Deno or Next processes are refused, including unrelated processes; unreadable/failed/malformed inventories fail closed. Existing Next runtime locks also refuse execution. No process command lines or environment secrets are recorded.
 

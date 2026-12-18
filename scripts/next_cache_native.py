@@ -116,6 +116,12 @@ class Handle:
             if not ok:
                 raise OSError(ctypes.get_last_error(), "native metadata refused")
         require(not s.pending, "delete-pending file refused")
+        if s.directory:
+            flags = w.DWORD()
+            require(self.k.GetFileInformationByHandleEx(self.handle, 23, ctypes.byref(flags), ctypes.sizeof(flags)),
+                    "directory case-sensitivity unavailable")
+            require(flags.value == 0, "case-sensitive directory refused")
+
         return {"identity": f"{fid.volume:016x}:{bytes(fid.identifier).hex()}", "volume": fid.volume,
                 "bytes": s.end, "allocated": s.allocated, "links": s.links, "directory": bool(s.directory),
                 "modified": (i.modified.dwHighDateTime << 32) | i.modified.dwLowDateTime, "attrs": i.attrs}
