@@ -82,7 +82,7 @@ Explicit Cargo lockfile selections now receive a separate check against observed
 
 ## Portable project storage survey
 
-The skill bundles a read-only Python 3.10+ [resumable metadata survey](skills/colossus/references/portable-survey.md) for Windows, macOS and Linux. It adds disjoint allocation summaries, coverage gaps and before/after accounting without changing the Rust report schema or adding deletion operations. Run its synthetic tests with `python -m unittest discover -s tests -p test_portable_survey.py -v`. Windows is tested; macOS/Linux implementations still need native validation.
+The skill bundles a read-only Python 3.10+ [resumable metadata survey](skills/colossus/references/portable-survey.md) for Windows, macOS and Linux. It adds disjoint allocation summaries, coverage gaps and before/after accounting without changing the Rust report schema or adding deletion operations. Run its synthetic tests with `python -m unittest discover -s tests -p test_portable_survey.py -v`. Hosted CI exercises synthetic survey fixtures on Windows, Linux and macOS. These checks do not certify real ACL restrictions, cloud placeholders or every filesystem.
 
 
 ## Approved cleanup development

@@ -132,8 +132,9 @@ Fixtures are disposable and do not inspect real projects. Tests cover resumable
 budgets, repeated observations, hardlinks, supported symlinks, injected denial,
 allocation failures, sparse-shaped files, retained copies, ambiguous equal-size
 outputs, output/scope guards and stale-directory detection. Native compressed
-files, real ACL denial, cloud provider behavior and macOS/Linux execution still
-require platform-specific validation; mock fallback coverage is not an OS test.
+files, real ACL denial and cloud provider behavior still require platform-specific
+validation. Hosted CI now exercises synthetic fixtures on Windows, macOS and Linux;
+mock fallback coverage alone is not an OS test.
 
 ## Directory membership verification
 
