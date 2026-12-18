@@ -31,7 +31,11 @@ fn fixture() -> PathBuf {
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     fs::create_dir(&p).unwrap();
-    p
+    // Git writes long native paths; runner TEMP can use an 8.3 alias.
+    // Normalize only this newly created synthetic fixture, not production claims.
+    let canonical = fs::canonicalize(&p).unwrap();
+    let native = canonical.to_str().unwrap();
+    PathBuf::from(native.strip_prefix(r"\\?\").unwrap_or(native))
 }
 fn put(p: &Path, s: &str) {
     fs::write(p, s).unwrap();
