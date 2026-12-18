@@ -70,8 +70,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.87.0 --profile minimal --no-self-update
-      - run: cargo +1.87.0 check --all-targets --locked
+      - run: rustup toolchain install 1.88.0 --profile minimal --no-self-update
+      - run: cargo +1.88.0 check --all-targets --locked
   dependencies:
     runs-on: ubuntu-latest
     timeout-minutes: 20

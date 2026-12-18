@@ -77,7 +77,11 @@ impl Scanner<'_> {
         }
         // Exhaustion is a coverage gap only when another entry is attempted.
         if self.report.artifacts.len() >= self.options.max_entries {
-            self.issue(path, "entry_limit", "additional entry exceeds maximum entry count");
+            self.issue(
+                path,
+                "entry_limit",
+                "additional entry exceeds maximum entry count",
+            );
             self.bounded = true;
             return;
         }

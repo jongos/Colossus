@@ -15,7 +15,7 @@ spec.loader.exec_module(survey)
 class ResumeCancellation(unittest.TestCase):
     def test_resume_root_interrupt_saves_and_resumes(self):
         # All data is disposable synthetic CI data; retain it for runner disposal.
-        fixture = Path(tempfile.mkdtemp(prefix="colossus-resume-cancel-"))
+        fixture = Path(tempfile.mkdtemp(prefix="colossus-resume-cancel-")).resolve()
         root = fixture / "root"
         root.mkdir()
         (root / "a").write_bytes(b"synthetic")

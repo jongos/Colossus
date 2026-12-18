@@ -54,9 +54,17 @@ fn run() -> Result<i32, String> {
         }
         if !matches!(
             a.as_str(),
-            "--root" | "--format" | "--output" | "--hash-file" | "--cargo-lockfile"
-                | "--statement-file" | "--trusted-key" | "--max-content-bytes"
-                | "--max-entries" | "--max-depth" | "--deadline-ms"
+            "--root"
+                | "--format"
+                | "--output"
+                | "--hash-file"
+                | "--cargo-lockfile"
+                | "--statement-file"
+                | "--trusted-key"
+                | "--max-content-bytes"
+                | "--max-entries"
+                | "--max-depth"
+                | "--deadline-ms"
         ) {
             return Err(format!("unknown option {a}"));
         }

@@ -140,3 +140,5 @@ require platform-specific validation; mock fallback coverage is not an OS test.
 Checkpoint format 3 records a SHA-256 digest of sorted immediate child names in addition to directory metadata. Resume and final revalidation compare both, so an added child cannot be hidden solely by an unchanged directory timestamp. Older checkpoints require a fresh survey. Membership collection is limited to 10,000 children and one second per directory check; exceeding either limit produces incomplete coverage, never a complete result. These checks add bounded work outside the entry batch counter. OS calls can still block. Observations remain non-atomic: changes after validation or changes that revert between observations are not detected.
 
 Non-deleting regression command: `python tests/test_survey_membership.py -v`. Its fixtures remain under the repository `work/` directory.
+
+Use explicitly selected canonical paths on macOS: system aliases such as /var and /tmp can have symlink ancestors and are refused. The survey does not resolve or expand an operator's root automatically.

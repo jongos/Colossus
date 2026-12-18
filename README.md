@@ -6,7 +6,7 @@ A developer-workspace cleanup tool: a Rust CLI with a portable Codex/Claude skil
 
 ## Build and use
 
-With Rust 1.87 or newer and a compatible Windows linker (the declared minimum is checked in hosted CI):
+With Rust 1.88 or newer and a compatible Windows linker (the declared minimum is checked in hosted CI):
 
 ```powershell
 cargo build --release --locked
