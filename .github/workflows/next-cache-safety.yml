@@ -1,0 +1,37 @@
+name: Next cache adapter safety
+on:
+  pull_request:
+    paths:
+      - 'scripts/next_cache_*.py'
+      - 'tests/test_next_cache_cleanup.py'
+      - 'docs/NEXT-CACHE-CLEANUP.md'
+      - 'skills/colossus/SKILL.md'
+      - '.github/workflows/next-cache-safety.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Hosted synthetic adapter safety tests
+        shell: pwsh
+        run: |
+          python -B tests/test_next_cache_cleanup.py 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/next-cache-tests.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Generic cleanup refusal regression
+        run: cargo test --locked --test cleanup_refusal
+      - name: Preserve synthetic receipts and test log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: next-cache-safety-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/next-cache-tests.log
+            ${{ runner.temp }}/colossus-next-synthetic-*/receipt.jsonl
+          retention-days: 14
