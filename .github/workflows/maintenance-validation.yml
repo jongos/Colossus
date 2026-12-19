@@ -1,0 +1,83 @@
+name: Maintenance validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install stable Rust with formatting and lint tools
+        run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: rustup component add rustfmt clippy
+      - name: Format and report any required source changes
+        shell: bash
+        run: |
+          cargo fmt --all
+          git diff --exit-code
+      - name: Preserve formatter patch
+        if: failure()
+        shell: bash
+        run: git diff > formatting.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: formatting-${{ matrix.os }}
+          path: formatting.patch
+      - name: Rust tests (explicit-approval tests remain ignored)
+        run: cargo test --locked
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Validate historical and current report examples
+        shell: bash
+        run: |
+          for report in docs/example-*.json; do
+            python -B scripts/validate_report.py "$report" || exit $?
+          done
+  survey:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Portable survey full regression suite (synthetic fixtures only)
+        run: python -B -m unittest discover -s tests -p test_portable_survey.py -v
+      - name: Directory membership regressions
+        run: python -B tests/test_survey_membership.py -v
+      - name: Interrupted resume checkpoint regression
+        run: python -B tests/test_survey_cancellation.py -v
+  minimum-rust:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install 1.88.0 --profile minimal --no-self-update
+      - run: cargo +1.88.0 check --all-targets --locked
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable --no-self-update
+      - run: cargo +stable install cargo-audit --locked
+      - name: Audit the committed lockfile against RustSec
+        run: cargo +stable audit --deny warnings

@@ -1,0 +1,2 @@
+# Report schema validation only; not a runtime dependency.
+jsonschema>=4.23,<5

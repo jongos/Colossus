@@ -12,7 +12,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compile without deleting fixtures
         run: |
           cargo build --locked
@@ -23,7 +23,7 @@ jobs:
       - name: Create synthetic targets and exact plan
         run: python scripts/synthetic_cleanup_ci.py prepare
       - name: Publish exact plan for human review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: synthetic-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.COLOSSUS_SYNTHETIC_CONTROL }}
@@ -38,7 +38,7 @@ jobs:
         run: python scripts/synthetic_cleanup_ci.py verify
       - name: Preserve plan and receipt evidence
         if: always() && env.COLOSSUS_SYNTHETIC_CONTROL != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: synthetic-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.COLOSSUS_SYNTHETIC_CONTROL }}

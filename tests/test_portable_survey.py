@@ -22,7 +22,9 @@ class SurveyTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="colossus-survey-test-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name) / "fixture"
+        # macOS temp roots commonly start at /var, a symlink to /private/var.
+        # Select the canonical synthetic fixture explicitly; keep production link refusal.
+        self.root = Path(self.temp.name).resolve() / "fixture"
         self.root.mkdir()
 
     def scan(self):
@@ -63,7 +65,7 @@ class SurveyTests(unittest.TestCase):
         self.assertEqual(report["equal_size_review_groups"], [])
 
     def test_symlink_not_followed(self):
-        outside = Path(self.temp.name) / "outside"
+        outside = Path(self.temp.name).resolve() / "outside"
         outside.mkdir()
         (outside / "private").write_bytes(b"not scanned")
         try:
@@ -133,7 +135,7 @@ class SurveyTests(unittest.TestCase):
 
     def test_checkpoint_scope_and_new_output(self):
         state = self.scan()
-        output = Path(self.temp.name) / "checkpoint.json"
+        output = Path(self.temp.name).resolve() / "checkpoint.json"
         survey.save_new(str(output), state)
         self.assertEqual(survey.load(output, [str(self.root)]), state)
         with self.assertRaises(FileExistsError):
@@ -178,15 +180,15 @@ class SurveyTests(unittest.TestCase):
         p.write_bytes(b"different")
         survey.run(state, seconds=30)
         self.assertFalse(survey.summarize(state)["complete"])
-        state["pending"] = [str(Path(self.temp.name) / "outside")]
-        output = Path(self.temp.name) / "tampered.json"
+        state["pending"] = [str(Path(self.temp.name).resolve() / "outside")]
+        output = Path(self.temp.name).resolve() / "tampered.json"
         survey.save_new(str(output), state)
         with self.assertRaises(ValueError):
             survey.load(output, [str(self.root)])
 
     @unittest.skipUnless(os.name == "nt", "Windows junction test")
     def test_junction_target_not_counted(self):
-        target = Path(self.temp.name) / "outside"
+        target = Path(self.temp.name).resolve() / "outside"
         target.mkdir()
         (target / "payload").write_bytes(b"private")
         env = dict(os.environ, COLOSSUS_TEST_LINK=str(self.root / "junction"),
@@ -202,7 +204,7 @@ class SurveyTests(unittest.TestCase):
         self.assertTrue((target / "payload").exists())
 
     def test_cli_checkpoint_and_completed_resume_refusal(self):
-        output = Path(self.temp.name) / "complete.json"
+        output = Path(self.temp.name).resolve() / "complete.json"
         proc = subprocess.run([sys.executable, "-B", str(MODULE), "--root", str(self.root),
                                "--output", str(output), "--seconds", "30"], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -261,7 +263,7 @@ class SurveyTests(unittest.TestCase):
         state = self.scan()
         for name in ("report:stream", "NUL", "report.", "report "):
             with self.assertRaises((ValueError, OSError)):
-                survey.save_new(str(Path(self.temp.name) / name), state)
+                survey.save_new(str(Path(self.temp.name).resolve() / name), state)
 
     def test_unknown_subtotals_and_cli_comparison_explained(self):
         recovery = self.root / "backups"
@@ -273,7 +275,7 @@ class SurveyTests(unittest.TestCase):
         self.assertEqual(summary["disjoint_top_level"][str(recovery)]["allocated_unknown_files"], 1)
         self.assertEqual(survey.compare(state, state)["retained_recovery_hint_allocated_unknown_files"], 1)
         self.assertTrue(summary["review_candidates"][0]["blockers"])
-        before = Path(self.temp.name) / "before.json"
+        before = Path(self.temp.name).resolve() / "before.json"
         survey.save_new(str(before), self.scan())
         proc = subprocess.run([sys.executable, "-B", str(MODULE), "--root", str(self.root),
                                "--before", str(before), "--output", str(before.with_name("after.json")),
@@ -286,13 +288,13 @@ class SurveyTests(unittest.TestCase):
     def test_checkpoint_cursor_corruption_and_resume_root_replacement(self):
         state = self.scan()
         state["validation"] = []
-        output = Path(self.temp.name) / "corrupt.json"
+        output = Path(self.temp.name).resolve() / "corrupt.json"
         survey.save_new(str(output), state)
         with self.assertRaises(ValueError):
             survey.load(output, [str(self.root)])
         inventory = survey.start([str(self.root)])
         inventory["validation_index"] = 1
-        inventory_output = Path(self.temp.name) / "bad-inventory.json"
+        inventory_output = Path(self.temp.name).resolve() / "bad-inventory.json"
         survey.save_new(str(inventory_output), inventory)
         with self.assertRaises(ValueError):
             survey.load(inventory_output, [str(self.root)])
@@ -314,7 +316,7 @@ class SurveyTests(unittest.TestCase):
         self.assertTrue(any(i["code"] == "stale_or_unavailable_root" for i in pending["issues"]))
 
     def test_hardlinks_across_disjoint_roots_and_negative_delta(self):
-        other = Path(self.temp.name) / "second"
+        other = Path(self.temp.name).resolve() / "second"
         other.mkdir()
         a = self.root / "a"
         a.write_bytes(b"shared")

@@ -183,35 +183,6 @@ def run(state, budget=10000, seconds=10, max_entries=1000000):
     state["stop_reason"] = None
     state["invocations"] += 1
     failed = set(state["failed_paths"])
-    # Reconcile the frontier after an interruption between observing a directory
-    # and queuing it. Every observed, unenumerated directory is still owed a visit.
-    if state["phase"] == "inventory":
-        owed = list(state["pending"])
-        for path, row in state["entries"].items():
-            root = next(r for r in state["roots"] if Path(path).is_relative_to(r))
-            same_device = row["signature"][0] == state["entries"].get(root, row)["signature"][0]
-            if not same_device:
-                issue(state, path, "filesystem_boundary", "not traversed")
-            if row["kind"] == "directory" and not row["enumerated"] and same_device and path not in failed:
-                owed.append(path)
-        state["pending"] = list(dict.fromkeys(owed))
-    # A resumed frontier is not authority to traverse a replaced root. This check
-    # is independent of the resumable final per-entry validation cursor.
-    if state["invocations"] > 1:
-        for root in state["roots"]:
-            row = state["entries"].get(root)
-            if row is None or root in failed:
-                continue
-            try:
-                if not unchanged(root, row):
-                    raise OSError("root metadata/identity changed; start a fresh survey")
-            except OSError as error:
-                issue(state, root, "stale_or_unavailable_root", error)
-                state["failed_paths"].append(root)
-                failed.add(root)
-        state["pending"] = [p for p in state["pending"]
-                            if not any(Path(p).is_relative_to(r) for r in failed if r in state["roots"])]
-
     def capacity():
         # Conservatively count failures even when their directory metadata exists.
         return len(state["entries"]) + len(failed) >= max_entries
@@ -224,6 +195,35 @@ def run(state, budget=10000, seconds=10, max_entries=1000000):
         return state["stop_reason"] is not None
 
     try:
+        # Reconcile the frontier after an interruption between observing a directory
+        # and queuing it. Every observed, unenumerated directory is still owed a visit.
+        if state["phase"] == "inventory":
+            owed = list(state["pending"])
+            for path, row in state["entries"].items():
+                root = next(r for r in state["roots"] if Path(path).is_relative_to(r))
+                same_device = row["signature"][0] == state["entries"].get(root, row)["signature"][0]
+                if not same_device:
+                    issue(state, path, "filesystem_boundary", "not traversed")
+                if row["kind"] == "directory" and not row["enumerated"] and same_device and path not in failed:
+                    owed.append(path)
+            state["pending"] = list(dict.fromkeys(owed))
+        # A resumed frontier is not authority to traverse a replaced root. This check
+        # is independent of the resumable final per-entry validation cursor.
+        if state["invocations"] > 1:
+            for root in state["roots"]:
+                row = state["entries"].get(root)
+                if row is None or root in failed:
+                    continue
+                try:
+                    if not unchanged(root, row):
+                        raise OSError("root metadata/identity changed; start a fresh survey")
+                except OSError as error:
+                    issue(state, root, "stale_or_unavailable_root", error)
+                    state["failed_paths"].append(root)
+                    failed.add(root)
+            state["pending"] = [p for p in state["pending"]
+                                if not any(Path(p).is_relative_to(r) for r in failed if r in state["roots"])]
+
         while state["pending"] and not stop():
             path = state["pending"][0]
             try:
