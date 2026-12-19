@@ -69,17 +69,20 @@ impl Scanner<'_> {
             self.report.complete = false;
             return true;
         }
-        if self.report.artifacts.len() >= self.options.max_entries {
-            if !self.bounded {
-                self.issue(Path::new(""), "entry_limit", "maximum entry count reached");
-                self.bounded = true;
-            }
-            return true;
-        }
-        false
+        self.bounded
     }
     fn visit(&mut self, path: &Path, volume: u64, owner: Option<String>, depth: usize) {
         if self.stopped() {
+            return;
+        }
+        // Exhaustion is a coverage gap only when another entry is attempted.
+        if self.report.artifacts.len() >= self.options.max_entries {
+            self.issue(
+                path,
+                "entry_limit",
+                "additional entry exceeds maximum entry count",
+            );
+            self.bounded = true;
             return;
         }
         if depth > self.options.max_depth {
