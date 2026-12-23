@@ -430,7 +430,7 @@ def save_new(path, state):
     if skipped(checked_stat(path.parent)):
         raise ValueError("output parent is a link/placeholder")
     with open(path, "x", encoding="utf-8") as stream:
-        json.dump(state, stream, indent=2)
+        json.dump(state, stream, separators=(",", ":"))
 
 
 def main():

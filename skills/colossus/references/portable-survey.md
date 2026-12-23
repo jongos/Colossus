@@ -42,6 +42,11 @@ python SKILL_DIR/scripts/portable_survey.py --root ABSOLUTE_PROJECT --resume ABS
 python SKILL_DIR/scripts/portable_survey.py --root ABSOLUTE_PROJECT --before ABSOLUTE_BEFORE_CHECKPOINT --output ABSOLUTE_AFTER_CHECKPOINT
 ```
 
+New checkpoint files use compact version 3 JSON. Existing indented version 3
+files work with `--resume` and `--before` without conversion. The terminal
+summary stays indented. Parse JSON instead of relying on line breaks.
+Each checkpoint still contains a full snapshot.
+
 Repeat `--root` for disjoint authorized scopes, including a recovery location
 when relevant. Overlapping roots are rejected. Every output must be new and
 outside all roots. Resume repeats the original root arguments; checkpoint paths
