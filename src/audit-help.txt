@@ -1,0 +1,30 @@
+Usage: colossus audit --root ABSOLUTE_PATH [options]
+Example: colossus audit --root C:\dev\example --format json
+Read-only Windows inventory. Repeat --root for more roots. No links followed.
+
+Reports
+  --format text|json       Default: text on stdout
+  --output ABSOLUTE_PATH   New file in an existing directory outside scan roots
+  --quiet                  Suppress progress
+  Avoid redirecting stdout into a scan root. Reports never authorize deletion.
+
+Traversal (one worker)
+  --max-entries N          Default 1000000
+  --max-depth N            Default 128, maximum 256
+  --deadline-ms N          Request a partial report at the deadline
+
+Optional evidence
+  --provenance             Inspect bounded manifests and artifact claims
+  --hash-file FILE         Hash an exact inventoried file (repeatable)
+  --statement-file FILE    Compare offline statements (up to 32)
+  --trusted-key LABEL=ED25519_PUBLIC_HEX
+                           Supply a DSSE verification key. None trusted by default.
+  --cargo-lockfile MANIFEST LOCKFILE
+                           Requires --provenance. Up to 64 unique manifests.
+                           Both files must be inventoried.
+  --max-content-bytes N    Additional content budget (default 64 MiB)
+  Use absolute paths. Limits: 1 MiB per manifest or statement, 32 MiB per
+  selected hash file and 4 KiB per revision metadata file.
+
+Exit: 0 complete within limits, 1 error, 2 incomplete, 130 cancelled.
+Ctrl-C requests a partial report. See colossus --help for other commands.

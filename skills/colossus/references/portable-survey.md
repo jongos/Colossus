@@ -1,7 +1,11 @@
 # Portable project storage investigation
 
-The Rust auditor remains the evidence/provenance collector and has no deletion
-executor. Its Windows handle-pinned boundary is stronger than this companion's
+Use this survey for resumable storage totals. Use Windows `colossus audit --help`
+for detailed evidence. Both are read-only. Neither output authorizes deletion.
+The separate [exact-plan workflow](approved-cleanup.md) requires fresh review
+and explicit approval before permanent deletion.
+
+The Windows auditor's Windows handle-pinned boundary is stronger than this companion's
 metadata checks. `skills/colossus/scripts/portable_survey.py` adds a Python 3.10+
 standard-library metadata survey for explicitly selected local project roots.
 It reads no file contents and never launches project code. It is distributed

@@ -14,8 +14,13 @@ fn main() {
     }
 }
 fn print_help() {
-    println!("Colossus: Windows developer-workspace audit and explicitly approved file cleanup\nCleanup: colossus cleanup plan|review|execute (separate exact-file plan; execute requires interactive approval)\nUsage: colossus audit --root ABSOLUTE_PATH [--root PATH ...] [--format json|text] [--output ABSOLUTE_NEW_FILE] [--max-entries N] [--max-depth N] [--deadline-ms N] [--quiet] [--provenance] [--hash-file ABSOLUTE_FILE ...] [--max-content-bytes N] [--statement-file ABSOLUTE_FILE ...] [--trusted-key LABEL=ED25519_PUBLIC_HEX ...] [--cargo-lockfile ABSOLUTE_MANIFEST ABSOLUTE_LOCKFILE ...]\nDefault: text to stdout; one worker; no links followed. Provenance is opt-in; hash files must be explicitly selected. Additional content budget defaults to 64 MiB (1 MiB/manifest, 32 MiB/hash file, 4 KiB/revision metadata, 1 MiB/statement; max 32 selected statements). Explicit Cargo lockfile pairs require --provenance; max 64 unique manifests, both files must be inventoried. DSSE verification uses only explicitly supplied public keys; no key is trusted by default. Output parent must exist outside scan roots.\nExit: 0 complete within stated limits; 1 error; 2 incomplete; 130 cancelled. Ctrl-C requests a partial report.");
+    println!("Colossus - Windows workspace storage\n\nUsage: colossus audit --root ABSOLUTE_PATH\n\n  audit    Inspect storage without deleting files\n  cleanup  Plan, review or permanently delete exact files with approval\n\nSee colossus audit --help or colossus cleanup --help.\nUse colossus --version to check the installed version.");
 }
+
+fn print_audit_help() {
+    print!(include_str!("audit-help.txt"));
+}
+
 fn run() -> Result<i32, String> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -27,7 +32,18 @@ fn run() -> Result<i32, String> {
             print_help();
             return Ok(0);
         }
-        Some("cleanup") => return colossus_audit::cleanup::cli(args),
+        Some("cleanup") => {
+            let args: Vec<_> = args.collect();
+            match args.as_slice() {
+                [flag] if flag == "-h" || flag == "--help" => {}
+                [action, flag]
+                    if matches!(action.as_str(), "plan" | "review" | "execute")
+                        && (flag == "-h" || flag == "--help") => {}
+                _ => return colossus_audit::cleanup::cli(args.into_iter()),
+            }
+            print!(include_str!("cleanup-help.txt"));
+            return Ok(0);
+        }
         Some("audit") => {}
         _ => return Err("use audit or cleanup; see --help".into()),
     }
@@ -37,7 +53,7 @@ fn run() -> Result<i32, String> {
     let mut output = None;
     while let Some(a) = args.next() {
         if a == "--help" || a == "-h" {
-            print_help();
+            print_audit_help();
             return Ok(0);
         }
         if a == "--version" {

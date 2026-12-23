@@ -1,5 +1,10 @@
 # Exact-plan cleanup (CLI v0.9.0)
 
+For investigation, use the [portable survey](portable-survey.md) or Windows
+`colossus audit`. For exact-file decisions, see `colossus cleanup --help`.
+Planning and review are non-deleting. Only execution deletes files.
+The separate Next.js adapter has its own review rules and cannot override a refusal.
+
 This is permanent deletion with no undo. Only explicitly selected regular files on local Windows NTFS are supported: 1–64 targets, 256 MiB per file, 1 GiB per plan. Repository/worktree ancestry, retention-registry ancestry, managed cache/environment paths, source/configuration extensions, hard links, reparse/cloud files, cross-volume traversal and directories are refused. Unsupported cases need a future native adapter; do not replace refusals with shell deletion.
 
 1. Establish ownership, current-use, retention and recovery evidence for every exact target. Names, size, age, duplicates and extension eligibility do not establish disposability. Unresolved concerns remain holds.
