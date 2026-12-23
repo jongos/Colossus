@@ -65,6 +65,16 @@ jobs:
         run: python -B tests/test_survey_membership.py -v
       - name: Interrupted resume checkpoint regression
         run: python -B tests/test_survey_cancellation.py -v
+      - name: Fetch the version 3 survey shipped with PR 15
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e3dc7e17663e4028f7176aa485efc2b47c4e905f
+          path: previous-survey
+          sparse-checkout: skills/colossus/scripts/portable_survey.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Resume and compare checkpoints across both versions
+        run: python -B tests/check_checkpoint_compatibility.py
   minimum-rust:
     runs-on: windows-2025
     timeout-minutes: 15
