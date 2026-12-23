@@ -68,3 +68,25 @@ fn invalid_roots_preserve_explicit_incomplete_report_contract() {
             .any(|i| i["code"] == "invalid_root"));
     }
 }
+
+#[test]
+fn help_separates_discovery_from_evidence_and_permanent_actions() {
+    let help = |args: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_colossus"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(result.status.success() && result.stderr.is_empty());
+        String::from_utf8(result.stdout).unwrap()
+    };
+    let overview = help(&["--help"]);
+    assert!(overview.contains("cleanup --help") && !overview.contains("--trusted-key"));
+    let audit = help(&["audit", "-h"]);
+    assert!(audit.contains("--trusted-key") && audit.contains("2 incomplete"));
+    for action in ["plan", "review", "execute"] {
+        let guide = help(&["cleanup", action, "--help"]);
+        assert_eq!(guide, help(&["cleanup", "-h"]));
+        assert!(guide.contains("No undo") && guide.contains("interactive terminal"));
+        assert!(guide.contains("--receipt") && guide.contains("Never automatically retry"));
+    }
+}

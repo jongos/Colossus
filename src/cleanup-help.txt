@@ -1,0 +1,18 @@
+Usage: colossus cleanup plan|review|execute
+Permanent deletion on local Windows NTFS. No undo.
+Audit reports and survey checkpoints cannot authorize deletion.
+
+1. Create a plan. Use absolute paths and repeat --file for each exact target.
+   colossus cleanup plan --root ROOT --file FILE --reason REASON
+       --recovery CONSEQUENCES --output NEW_PLAN
+2. Inspect the saved plan without deleting anything.
+   colossus cleanup review --plan PLAN
+3. Only after explicit approval for those files, revalidate and execute.
+   colossus cleanup execute --plan PLAN --receipt NEW_RECEIPT
+   An interactive terminal and exact DELETE digest confirmation are required.
+   Piped approval is refused. Changed files require a fresh plan and approval.
+
+Use new plan and receipt paths outside the root in existing directories.
+Verify receipt completion and each outcome. Reconcile interrupted intents
+manually before proceeding. Never automatically retry.
+See colossus --help for read-only audit options.
