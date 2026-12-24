@@ -25,7 +25,7 @@ Formatting, Clippy with warnings denied, the standalone release build and instal
 
 ## Installation and next work
 
-Published v0.6.0 is installed at `%USERPROFILE%\.local\bin\colossus.exe` and `%USERPROFILE%\.codex\skills\colossus`; version and source equality were checked. The previous installation is preserved in a local installation backup. A new terminal may be needed to refresh PATH.
+The Windows tester installed v0.6.0 in their own CLI and Codex skill directories and verified the version and source. The previous installation was backed up locally. A new terminal may be needed to refresh PATH.
 
 The local checkout development binary is v0.7.0; it does not replace the installed published version. Automatic or declared workspace-membership validation, authenticated predicate/build-context checks and dedicated-host filesystem coverage remain future milestones. No build execution, cleanup, quarantine, signing or deletion operation was added.
 

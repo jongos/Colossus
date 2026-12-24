@@ -16,7 +16,7 @@ Use the executable in `target/release` or put it on PATH for the skill.
 
 ## Skill
 
-The same [skill folder](skills/colossus/SKILL.md) works with Codex and Claude Code. Copy it to the appropriate personal skill directory (`~/.codex/skills/colossus` or `~/.claude/skills/colossus`) after building and placing the executable on PATH. The project does not alter agent configuration or install itself automatically.
+The same [skill folder](skills/colossus/SKILL.md) works with Codex and Claude Code. After building and placing the executable on PATH, copy the complete `colossus` folder into the skills directory under your home folder or project root. Use `.agents/skills` for Codex or `.claude/skills` for Claude Code. Choose one scope and verify that the copied folder contains `SKILL.md`. The project does not alter agent configuration or install itself automatically.
 
 ## Find storage use without deleting files
 

@@ -22,7 +22,7 @@ Formatting, Clippy with warnings denied, the standalone release build and instal
 
 ## Installation
 
-Published v0.7.0 is installed at `%USERPROFILE%\.local\bin\colossus.exe` and `%USERPROFILE%\.codex\skills\colossus`. The skill source and executable hash match the published milestone's local tested build. The previous v0.6.0 installation is preserved in a local installation backup.
+The Windows tester installed v0.7.0 in their own CLI and Codex skill directories. The skill source and executable hash matched the tested build. The previous v0.6.0 installation was backed up locally.
 
 Installed binary SHA256: `8e78c55019514df0fa2c9eb651add967fe45150cb32815f89dba702974b144cf`.
 
